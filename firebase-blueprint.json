@@ -1,0 +1,111 @@
+{
+  "entities": {
+    "chalet": {
+      "title": "Chalet",
+      "description": "Details about the chalet property",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "pricePerNight": { "type": "number" },
+        "location": { "type": "string" },
+        "amenities": { "type": "array", "items": { "type": "string" } },
+        "images": { "type": "array", "items": { "type": "string" } },
+        "video": { "type": "string" }
+      },
+      "required": ["name", "description", "pricePerNight", "location"]
+    },
+    "booking": {
+      "title": "Booking",
+      "description": "Reservation details",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "chaletId": { "type": "string" },
+        "startDate": { "type": "string", "format": "date-time" },
+        "endDate": { "type": "string", "format": "date-time" },
+        "totalPrice": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "cancelled", "blocked"] },
+        "customerName": { "type": "string" },
+        "customerEmail": { "type": "string" },
+        "customerPhone": { "type": "string" },
+        "paymentStatus": { "type": "string", "enum": ["unpaid", "paid"] },
+        "addons": { 
+          "type": "array", 
+          "items": { 
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "name": { "type": "string" },
+              "price": { "type": "number" }
+            }
+          } 
+        },
+        "cancellationRequested": { "type": "boolean" },
+        "cancellationReason": { "type": "string" }
+      },
+      "required": ["userId", "startDate", "endDate", "totalPrice", "status"]
+    },
+    "user": {
+      "title": "User",
+      "description": "User profile information",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "admin"] }
+      },
+      "required": ["uid", "email"]
+    },
+    "pricing": {
+      "title": "Pricing",
+      "description": "Custom price for a specific date",
+      "type": "object",
+      "properties": {
+        "chaletId": { "type": "string" },
+        "date": { "type": "string", "format": "date" },
+        "price": { "type": "number" }
+      },
+      "required": ["chaletId", "date", "price"]
+    },
+    "review": {
+      "title": "Review",
+      "description": "User review and rating",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "userPhoto": { "type": "string" },
+        "chaletId": { "type": "string" },
+        "rating": { "type": "number" },
+        "comment": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "chaletId", "rating", "comment", "status"]
+    }
+  },
+  "firestore": {
+    "/chalets/{chaletId}": {
+      "schema": "chalet",
+      "description": "Chalet details"
+    },
+    "/bookings/{bookingId}": {
+      "schema": "booking",
+      "description": "Reservations"
+    },
+    "/users/{userId}": {
+      "schema": "user",
+      "description": "User profiles"
+    },
+    "/pricing/{pricingId}": {
+      "schema": "pricing",
+      "description": "Custom daily pricing"
+    },
+    "/reviews/{reviewId}": {
+      "schema": "review",
+      "description": "User reviews"
+    }
+  }
+}

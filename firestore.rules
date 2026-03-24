@@ -1,0 +1,75 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() && 
+        (request.auth.token.email == "mohamedaaamira@gmail.com" && request.auth.token.email_verified == true);
+    }
+
+    // User profiles
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow write: if isOwner(userId) || isAdmin();
+    }
+
+    // Chalets
+    match /chalets/{chaletId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Bookings
+    match /bookings/{bookingId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && (isAdmin() || isValidBooking(request.resource.data));
+      allow update: if isAuthenticated() && (
+        (isOwner(resource.data.userId) && isValidCancellationRequest(request.resource.data, resource.data)) ||
+        isAdmin()
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Pricing
+    match /pricing/{pricingId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Reviews
+    match /reviews/{reviewId} {
+      allow read: if true;
+      allow create: if isAuthenticated() && isValidReview(request.resource.data);
+      allow update, delete: if isAdmin() || (isOwner(resource.data.userId) && isValidReview(request.resource.data));
+    }
+
+    // Helper functions for validation
+    function isValidBooking(data) {
+      return data.userId == request.auth.uid &&
+             (data.status == 'pending' || data.status == 'confirmed') &&
+             data.customerName is string && data.customerName.size() > 0 && data.customerName.size() < 100 &&
+             data.totalPrice is number && data.totalPrice >= 0;
+    }
+
+    function isValidCancellationRequest(newData, oldData) {
+      // User can only update cancellation fields
+      return newData.diff(oldData).affectedKeys().hasOnly(['cancellationRequested', 'cancellationReason']) &&
+             newData.cancellationRequested == true &&
+             newData.cancellationReason is string && newData.cancellationReason.size() > 0 && newData.cancellationReason.size() < 500;
+    }
+
+    function isValidReview(data) {
+      return data.userId == request.auth.uid &&
+             data.rating is number && data.rating >= 1 && data.rating <= 5 &&
+             data.comment is string && data.comment.size() < 1000;
+    }
+  }
+}
